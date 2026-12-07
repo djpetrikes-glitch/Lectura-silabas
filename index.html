@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Lectura de sílabas v1.1</title>
+<style>
+:root{--tinta:#1f2933;--tenue:#616e7c;--linea:#d9dee4;--fondo:#f4f6f8;--tarjeta:#fff;--acento:#2f6fb3;--acento-oscuro:#245a93;--ok:#1b7f3b;--lenta:#b26a00;--mal:#b3261e;--nada:#616e7c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--fondo);color:var(--tinta);font-size:17px}
+.oculto{display:none!important}
+.vista{min-height:100%;padding:16px;max-width:760px;margin:0 auto}
+.cab{display:flex;align-items:center;gap:10px}
+.cab h1{font-size:24px;margin:0}
+.ver{font-size:12px;background:var(--tinta);color:#fff;border-radius:10px;padding:2px 8px}
+.sub{color:var(--tenue);margin:6px 0 14px}
+.tarjeta{background:var(--tarjeta);border:1px solid var(--linea);border-radius:12px;padding:14px;margin-bottom:12px}
+.tarjeta h2{font-size:15px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.04em;color:var(--tenue)}
+label{display:block;margin:12px 0 6px;font-weight:600}
+select,input[type=range]{width:100%}
+select{font-size:17px;padding:10px;border:1px solid var(--linea);border-radius:8px;background:#fff}
+input[type=range]{height:36px}
+.ayuda{font-size:14px;color:var(--tenue);margin-top:4px}
+.aviso{font-size:14px;margin-top:10px;padding:8px 10px;border-radius:8px;background:#eef3f8}
+.aviso.mal{background:#fdecea;color:var(--mal)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{font:700 20px Arial,Helvetica,sans-serif;padding:10px 16px;border-radius:10px;border:2px solid var(--linea);background:#fff;color:var(--tenue);cursor:pointer}
+.chip.on{border-color:var(--acento);color:var(--acento);background:#eaf2fb}
+button{font:inherit;cursor:pointer}
+.botones{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.grande{flex:1 1 200px;font-size:22px;font-weight:700;padding:16px;border:0;border-radius:12px;background:var(--acento);color:#fff}
+.grande:active{background:var(--acento-oscuro)}
+.sec{flex:1 1 140px;font-size:18px;font-weight:600;padding:16px;border:2px solid var(--acento);border-radius:12px;background:#fff;color:var(--acento)}
+.peq{font-size:15px;padding:8px 12px;border:1px solid var(--linea);border-radius:8px;background:#fff;color:var(--tinta)}
+.peligro{color:var(--mal);border-color:var(--mal)}
+/* práctica */
+#vPractica{position:fixed;inset:0;background:#fff;z-index:10;max-width:none;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto}
+#barraSup{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:10px 14px}
+#btnSalir{border:0;background:transparent;font-size:26px;color:#9aa5b1;padding:6px 12px}
+#prog{color:#9aa5b1;font-size:16px;min-width:70px;text-align:right}
+#punto{width:14px;height:14px;border-radius:50%;background:#e4e7eb}
+#punto.on{background:#d93025;animation:lat 1s infinite}
+@keyframes lat{50%{opacity:.35}}
+#silaba{font:700 min(30vw,44vh)/1 Arial,Helvetica,sans-serif;color:#000;min-height:1em;letter-spacing:.02em;text-transform:uppercase}
+#mensaje{font-size:28px;font-weight:700;min-height:40px;margin-top:18px;text-align:center;padding:0 12px}
+#corregir,#manual{display:flex;gap:10px;margin-top:16px}
+#manual{position:absolute;bottom:22px;left:0;right:0;justify-content:center;padding:0 14px}
+#manual button{flex:1;max-width:220px;font-size:24px;font-weight:700;padding:20px 10px;border-radius:14px;border:0;color:#fff}
+#mBien{background:var(--ok)}#mMal{background:var(--mal)}#mNada{background:var(--nada)}
+#fin{width:min(92vw,560px);text-align:center}
+#fin h2{font-size:28px;margin:0 0 6px}
+.kpis{display:flex;gap:10px;margin:12px 0}
+.kpi{flex:1;background:var(--fondo);border-radius:10px;padding:10px}
+.kpi b{display:block;font-size:26px}
+.kpi span{font-size:13px;color:var(--tenue)}
+/* resultados */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--linea)}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;text-transform:uppercase;color:var(--tenue);letter-spacing:.03em}
+td.sil{font:700 18px Arial,sans-serif}
+.barras{display:flex;align-items:flex-end;gap:6px;height:130px;padding-top:8px;border-bottom:1px solid var(--linea)}
+.bcol{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}
+.bcol .b{width:100%;max-width:34px;background:var(--acento);border-radius:4px 4px 0 0;min-height:2px}
+.bcol small{font-size:11px;color:var(--tenue);margin-top:4px;white-space:nowrap}
+.bcol .v{font-size:11px;color:var(--tenue);margin-bottom:2px}
+.fila{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--linea);font-size:15px}
+.fila span:last-child{color:var(--tenue);text-align:right}
+.dificil{background:#fff4e5}
+.leyenda{font-size:13px;color:var(--tenue);margin:8px 0 0}
+</style>
+</head>
+<body>
+
+<main id="vInicio" class="vista">
+  <div class="cab"><h1>Lectura de sílabas</h1><span class="ver">v1.1</span></div>
+  <p class="sub">Sale una sílaba en pantalla blanca y hay que decirla rápido. El micrófono mide el tiempo y comprueba la vocal.</p>
+
+  <section class="tarjeta">
+    <h2>Ficha</h2>
+    <select id="selFicha"></select>
+    <div id="chips" class="chips"></div>
+    <div class="ayuda">Toca una sílaba para quitarla o ponerla en la ronda.</div>
+    <label style="display:flex;gap:10px;align-items:center;font-weight:400;margin-top:12px"><input type="checkbox" id="chkMezclar" style="width:22px;height:22px"> Mezclar todas las fichas en la ronda</label>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Ajustes</h2>
+    <label for="rngLimite">Tiempo máximo para responder: <b id="lblLimite">1,0 s</b></label>
+    <input type="range" id="rngLimite" min="5" max="30" step="1" value="10">
+    <div class="ayuda">Si dice la vocal correcta dentro de este tiempo, la respuesta es válida. Si la dice pero tarda más, cuenta como «lenta».</div>
+    <label for="selN">Sílabas por ronda</label>
+    <select id="selN"><option value="10">10</option><option value="20">20</option><option value="30">30</option><option value="40">40</option></select>
+    <label for="selModo">Modo</label>
+    <select id="selModo"><option value="voz">Voz: el micrófono valida la vocal</option><option value="manual">Manual: tú marcas bien o mal</option></select>
+    <label style="display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" id="chkFull" style="width:22px;height:22px"> Pantalla completa al empezar</label>
+    <div id="estadoVoz" class="aviso"></div>
+  </section>
+
+  <div class="botones">
+    <button id="btnEmpezar" class="grande">Empezar</button>
+    <button id="btnResultados" class="sec">Resultados</button>
+  </div>
+</main>
+
+<main id="vPractica" class="oculto">
+  <div id="barraSup"><button id="btnSalir" aria-label="Salir">✕</button><span id="punto" title="Micrófono"></span><span id="prog"></span></div>
+  <div id="silaba"></div>
+  <div id="mensaje"></div>
+  <div id="corregir" class="oculto">
+    <button id="btnCorrBien" class="peq">Era correcta</button>
+    <button id="btnCorrMal" class="peq">Era incorrecta</button>
+  </div>
+  <div id="manual" class="oculto">
+    <button id="mBien">✔ Bien</button><button id="mMal">✘ Mal</button><button id="mNada">Nada</button>
+  </div>
+  <div id="fin" class="oculto"></div>
+</main>
+
+<main id="vResultados" class="vista oculto">
+  <div class="cab"><button id="btnVolver" class="peq">← Inicio</button><h1>Resultados</h1></div>
+  <section class="tarjeta" style="margin-top:12px">
+    <select id="selPeriodo">
+      <option value="ultima">Última ronda</option>
+      <option value="7">Últimos 7 días</option>
+      <option value="todo">Todo</option>
+    </select>
+    <div id="kpisRes" class="kpis"></div>
+  </section>
+  <section class="tarjeta"><h2>% de respuestas válidas por ronda</h2><div id="grafico"></div><p class="leyenda">Válida = vocal correcta dentro del tiempo máximo de esa ronda.</p></section>
+  <section class="tarjeta"><h2>Por sílaba</h2><div id="tablaSil"></div><p class="leyenda">«Confunde» indica la vocal que dijo cuando falló. Resaltada la sílaba con menos aciertos.</p></section>
+  <section class="tarjeta"><h2>Rondas</h2><div id="listaRondas"></div></section>
+  <div class="botones">
+    <button id="btnDescargar" class="peq">Descargar copia (.json)</button>
+    <button id="btnBorrar" class="peq peligro">Borrar todo</button>
+  </div>
+</main>
+
+<script>
+(function(){
+'use strict';
+var VERSION='1.1';
+var FICHAS=[
+{id:'cl',nombre:'Ficha CL: CLA CLE CLI CLO CLU',silabas:['cla','cle','cli','clo','clu']},
+{id:'pl',nombre:'Ficha PL: PLA PLE PLI PLO PLU',silabas:['pla','ple','pli','plo','plu']},
+{id:'bl',nombre:'Ficha BL: BLA BLE BLI BLO BLU',silabas:['bla','ble','bli','blo','blu']},
+{id:'fl',nombre:'Ficha FL: FLA FLE FLI FLO FLU',silabas:['fla','fle','fli','flo','flu']},
+{id:'pr',nombre:'Ficha PR: PRA PRE PRI PRO PRU',silabas:['pra','pre','pri','pro','pru']}];
+var K_CFG='lectura_silabas_cfg_v1',K_SES='lectura_silabas_sesiones_v1';
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function $(id){return document.getElementById(id);}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function leer(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
+function guardar(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
+
+var cfg=Object.assign({limiteDs:10,n:20,modo:'voz',ficha:'cl',activas:{},full:true,mezclar:false},leer(K_CFG,{}));
+var sesiones=leer(K_SES,[]);
+if(!Array.isArray(sesiones))sesiones=[];
+var S={tok:0,bolsa:[],ultima:null,ultimo:null,extra:0,lim:1000,manualCb:null};
+
+/* ---------- utilidades de voz ---------- */
+function norm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');}
+function vocalDe(txt){
+  var w=norm(txt).trim().split(/\s+/)[0]||'';
+  w=w.replace(/[^a-z]/g,'');
+  if(!w)return null;
+  w=w.replace(/(qu|gu)(?=[ei])/g,function(m){return m.charAt(0);});
+  var m=w.match(/[aeiou]/);
+  return m?m[0]:null;
+}
+function clasificar(r,limiteMs){
+  if(r.vocalOk===null||r.vocalOk===undefined)return 'sinrespuesta';
+  if(!r.vocalOk)return 'error';
+  return(r.ms!==null&&r.ms!==undefined&&r.ms>limiteMs)?'lenta':'ok';
+}
+function seg(ms){return(ms/1000).toFixed(2).replace('.',',');}
+function fichaActual(){return FICHAS.filter(function(f){return f.id===cfg.ficha;})[0]||FICHAS[0];}
+function activasDe(f){
+  var a=cfg.activas[f.id];
+  if(!Array.isArray(a)||!a.length)a=f.silabas.slice();
+  return f.silabas.filter(function(s){return a.indexOf(s)>=0;});
+}
+function activas(){
+  var fs=cfg.mezclar?FICHAS:[fichaActual()],out=[];
+  fs.forEach(function(f){activasDe(f).forEach(function(s){if(out.indexOf(s)<0)out.push(s);});});
+  return out;
+}
+function siguiente(){
+  if(!S.bolsa.length){
+    var a=activas().slice();
+    for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}
+    if(a.length>1&&a[0]===S.ultima){var k=a.shift();a.push(k);}
+    S.bolsa=a;
+  }
+  S.ultima=S.bolsa.shift();
+  return S.ultima;
+}
+
+/* ---------- pantalla ---------- */
+var wl=null;
+function wake(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){wl=l;},function(){});}catch(e){}}
+function unwake(){try{if(wl)wl.release();}catch(e){}wl=null;}
+function vista(id){['vInicio','vPractica','vResultados'].forEach(function(v){$(v).classList.toggle('oculto',v!==id);});window.scrollTo(0,0);}
+function setPunto(on){$('punto').classList.toggle('on',!!on);}
+function mostrarSilaba(s){
+  $('silaba').textContent=s;
+  return new Promise(function(r){requestAnimationFrame(function(){requestAnimationFrame(function(){r();});});});
+}
+
+/* ---------- intento por voz ---------- */
+async function intentoVoz(sil,tok){
+  var T={t0:null,onset:null,fuente:null,alts:null,tRes:0,final:false,ended:false,audio:false,denied:false};
+  var rec=null;
+  function parar(){
+    if(rec){rec.onaudiostart=rec.onspeechstart=rec.onresult=rec.onerror=rec.onend=null;try{rec.abort();}catch(e){}rec=null;}
+    setPunto(false);
+  }
+  function lanzar(){
+    T.ended=false;
+    var r;
+    try{r=new SR();}catch(e){T.denied=true;return;}
+    r.lang='es-ES';r.continuous=false;r.interimResults=true;r.maxAlternatives=5;
+    r.onaudiostart=function(){T.audio=true;setPunto(true);};
+    r.onspeechstart=function(){if(T.t0!==null&&T.onset===null){T.onset=performance.now();T.fuente='voz';}};
+    r.onresult=function(e){
+      if(T.t0===null)return;
+      var now=performance.now();
+      var res=e.results[e.results.length-1];
+      if(T.onset===null){T.onset=now;T.fuente='resultado';}
+      var a=[];for(var i=0;i<res.length;i++)a.push(res[i].transcript);
+      if(a.length){T.alts=a;T.tRes=now;}
+      if(res.isFinal)T.final=true;
+    };
+    r.onerror=function(e){if(e.error==='not-allowed'||e.error==='service-not-allowed')T.denied=true;};
+    r.onend=function(){T.ended=true;};
+    rec=r;
+    try{r.start();}catch(e){}
+  }
+  lanzar();
+  var tA=performance.now();
+  while(!T.audio&&!T.denied&&performance.now()-tA<2000){
+    await sleep(30);
+    if(tok!==S.tok){parar();return null;}
+  }
+  if(T.denied){parar();return{estado:'sinmic'};}
+  await sleep(700+Math.random()*700);
+  if(tok!==S.tok){parar();return null;}
+  await mostrarSilaba(sil);
+  T.t0=performance.now();
+  var fin=T.t0+4000,ultimoRelanzo=0;
+  while(true){
+    await sleep(40);
+    if(tok!==S.tok){parar();return null;}
+    var now=performance.now();
+    if(T.denied||T.final)break;
+    if(T.alts&&T.ended)break;
+    if(T.alts&&now-T.tRes>1200)break;
+    if(now>=fin)break;
+    if(T.ended&&!T.alts&&now-ultimoRelanzo>300){ultimoRelanzo=now;lanzar();}
+  }
+  parar();
+  if(T.denied)return{estado:'sinmic'};
+  var ms=T.onset!==null?Math.round(T.onset-T.t0):null;
+  var oido=T.alts?T.alts[0]:null;
+  var vo=oido?vocalDe(oido):null;
+  return{silaba:sil,oido:oido,alts:T.alts?T.alts.slice(0,3):null,vocalOida:vo,
+    vocalOk:oido===null?null:(vo===sil.slice(-1)),ms:ms,fuente:T.fuente,corregida:false};
+}
+
+/* ---------- intento manual ---------- */
+function intentoManual(sil,tok){
+  return new Promise(function(res){
+    (async function(){
+      $('silaba').textContent='';
+      await sleep(900+Math.random()*700);
+      if(tok!==S.tok){res(null);return;}
+      await mostrarSilaba(sil);
+      var t0=performance.now();
+      $('manual').classList.remove('oculto');
+      S.manualCb=function(v){
+        S.manualCb=null;
+        $('manual').classList.add('oculto');
+        if(v===null){res(null);return;}
+        res({silaba:sil,oido:null,alts:null,vocalOida:null,
+          vocalOk:v==='bien'?true:(v==='mal'?false:null),
+          ms:Math.round(performance.now()-t0),fuente:'manual',corregida:false});
+      };
+    })();
+  });
+}
+
+/* ---------- ronda ---------- */
+function pintarMsg(r){
+  var m=$('mensaje');
+  var obj=r.silaba.toUpperCase();
+  var aprox=r.fuente==='resultado'?'≈ ':'';
+  if(r.estado==='ok'){m.textContent='✔ Muy bien · '+aprox+seg(r.ms)+' s';m.style.color='var(--ok)';}
+  else if(r.estado==='lenta'){m.textContent='Bien, pero lenta · '+aprox+seg(r.ms)+' s';m.style.color='var(--lenta)';}
+  else if(r.estado==='error'){
+    m.textContent=(r.oido?'Dijo «'+r.oido+'»':(r.fuente==='manual'?'Marcada como mal':'No lo entendí'))+' · era '+obj;
+    m.style.color='var(--mal)';
+  }else{m.textContent=(r.fuente==='manual'?'Sin respuesta':'No se oyó nada')+' · era '+obj;m.style.color='var(--nada)';}
+}
+async function feedback(r,tok){
+  S.ultimo=r;S.extra=0;
+  pintarMsg(r);
+  if(cfg.modo==='voz')$('corregir').classList.remove('oculto');
+  var hasta=performance.now()+2300;
+  while(performance.now()<Math.max(hasta,S.extra)){
+    await sleep(60);
+    if(tok!==S.tok)return;
+  }
+  $('corregir').classList.add('oculto');
+  $('mensaje').textContent='';
+  $('silaba').textContent='';
+  S.ultimo=null;
+}
+function corregir(ok){
+  var r=S.ultimo;if(!r)return;
+  r.vocalOk=ok;r.corregida=true;r.estado=clasificar(r,S.lim);
+  guardar(K_SES,sesiones);
+  pintarMsg(r);
+  S.extra=performance.now()+1500;
+}
+function stats(intentos){
+  var por={},tot={n:0,ok:0,lenta:0,err:0,nada:0,msSum:0,msN:0};
+  intentos.forEach(function(a){
+    var p=por[a.silaba]||(por[a.silaba]={silaba:a.silaba,n:0,ok:0,lenta:0,err:0,nada:0,msSum:0,msN:0,conf:{}});
+    p.n++;tot.n++;
+    if(a.estado==='ok'){p.ok++;tot.ok++;}
+    else if(a.estado==='lenta'){p.lenta++;tot.lenta++;}
+    else if(a.estado==='error'){p.err++;tot.err++;if(a.vocalOida)p.conf[a.vocalOida]=(p.conf[a.vocalOida]||0)+1;}
+    else{p.nada++;tot.nada++;}
+    if((a.estado==='ok'||a.estado==='lenta')&&a.ms!==null&&a.ms!==undefined){p.msSum+=a.ms;p.msN++;tot.msSum+=a.ms;tot.msN++;}
+  });
+  return{por:por,tot:tot};
+}
+function pct(a,b){return b?Math.round(100*a/b):0;}
+function mediaTxt(sum,n){return n?seg(sum/n)+' s':'–';}
+
+function mostrarFin(ses){
+  var st=stats(ses.intentos);
+  var t=st.tot;
+  var h='<h2>Ronda terminada</h2>'+
+   '<div class="kpis"><div class="kpi"><b>'+t.ok+' / '+t.n+'</b><span>válidas</span></div>'+
+   '<div class="kpi"><b>'+mediaTxt(t.msSum,t.msN)+'</b><span>tiempo medio</span></div>'+
+   '<div class="kpi"><b>'+t.lenta+'</b><span>lentas</span></div></div>'+
+   '<div class="botones"><button class="grande" id="fOtra">Otra ronda</button><button class="sec" id="fRes">Resultados</button><button class="sec" id="fIni">Inicio</button></div>';
+  $('fin').innerHTML=h;
+  $('fin').classList.remove('oculto');
+  $('prog').textContent='';
+  $('fOtra').onclick=function(){ronda();};
+  $('fRes').onclick=function(){salirPractica();abrirResultados();};
+  $('fIni').onclick=function(){salirPractica();};
+  unwake();
+}
+function salirPractica(){
+  S.tok++;
+  if(S.manualCb)S.manualCb(null);
+  unwake();setPunto(false);
+  try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();}catch(e){}
+  $('corregir').classList.add('oculto');$('manual').classList.add('oculto');$('fin').classList.add('oculto');
+  $('silaba').textContent='';$('mensaje').textContent='';
+  vista('vInicio');
+}
+async function ronda(){
+  var tok=++S.tok;
+  var lim=cfg.limiteDs*100;
+  S.lim=lim;S.bolsa=[];S.ultima=null;S.ultimo=null;
+  var ses={id:Date.now(),fecha:new Date().toISOString(),ficha:cfg.ficha,limiteMs:lim,modo:cfg.modo,intentos:[]};
+  vista('vPractica');
+  $('fin').classList.add('oculto');$('silaba').textContent='';$('mensaje').textContent='';
+  wake();
+  for(var i=0;i<cfg.n;i++){
+    if(tok!==S.tok)return;
+    $('prog').textContent=(i+1)+' / '+cfg.n;
+    var sil=siguiente();
+    var r=cfg.modo==='voz'?await intentoVoz(sil,tok):await intentoManual(sil,tok);
+    if(r===null||tok!==S.tok)return;
+    if(r.estado==='sinmic'){
+      salirPractica();
+      var av=$('estadoVoz');av.className='aviso mal';
+      av.textContent='No hay permiso para usar el micrófono. Permítelo en Chrome (candado junto a la dirección) o usa el modo Manual.';
+      return;
+    }
+    r.estado=clasificar(r,lim);
+    if(!ses.intentos.length)sesiones.push(ses);
+    ses.intentos.push(r);
+    guardar(K_SES,sesiones);
+    await feedback(r,tok);
+  }
+  if(tok!==S.tok)return;
+  $('silaba').textContent='';
+  mostrarFin(ses);
+}
+
+/* ---------- inicio ---------- */
+function pintarInicio(){
+  var sel=$('selFicha');sel.innerHTML='';
+  FICHAS.forEach(function(f){var o=document.createElement('option');o.value=f.id;o.textContent=f.nombre;sel.appendChild(o);});
+  sel.value=cfg.ficha;
+  var f=fichaActual(),act=activasDe(f);
+  $('chips').innerHTML='';
+  f.silabas.forEach(function(s){
+    var b=document.createElement('button');b.className='chip'+(act.indexOf(s)>=0?' on':'');b.textContent=s.toUpperCase();
+    b.onclick=function(){
+      var a=activasDe(f).slice(),i=a.indexOf(s);
+      if(i>=0){if(a.length>1)a.splice(i,1);}else a.push(s);
+      cfg.activas[f.id]=a;guardar(K_CFG,cfg);pintarInicio();
+    };
+    $('chips').appendChild(b);
+  });
+  $('rngLimite').value=cfg.limiteDs;
+  $('lblLimite').textContent=(cfg.limiteDs/10).toFixed(1).replace('.',',')+' s';
+  var sn=$('selN');
+  if(!Array.prototype.some.call(sn.options,function(o){return o.value==String(cfg.n);})){var o=document.createElement('option');o.value=String(cfg.n);o.textContent=String(cfg.n);sn.appendChild(o);}
+  sn.value=String(cfg.n);
+  $('selModo').value=cfg.modo;
+  $('chkFull').checked=!!cfg.full;
+  $('chkMezclar').checked=!!cfg.mezclar;
+  var av=$('estadoVoz');av.className='aviso';
+  if(cfg.modo==='manual')av.textContent='Modo manual: el niño dice la sílaba y tú tocas Bien, Mal o Nada. El tiempo es aproximado (hasta que tocas).';
+  else if(SR)av.textContent='Voz disponible. Necesita internet y dar permiso al micrófono. El punto rojo de arriba indica que está escuchando.';
+  else{av.className='aviso mal';av.textContent='Este navegador no entiende voz. Usa Chrome en la tablet, o cambia al modo Manual.';}
+}
+$('selFicha').onchange=function(){cfg.ficha=this.value;guardar(K_CFG,cfg);pintarInicio();};
+$('rngLimite').oninput=function(){cfg.limiteDs=parseInt(this.value,10);guardar(K_CFG,cfg);$('lblLimite').textContent=(cfg.limiteDs/10).toFixed(1).replace('.',',')+' s';};
+$('selN').onchange=function(){cfg.n=parseInt(this.value,10);guardar(K_CFG,cfg);};
+$('selModo').onchange=function(){cfg.modo=this.value;guardar(K_CFG,cfg);pintarInicio();};
+$('chkFull').onchange=function(){cfg.full=this.checked;guardar(K_CFG,cfg);};
+$('chkMezclar').onchange=function(){cfg.mezclar=this.checked;guardar(K_CFG,cfg);pintarInicio();};
+$('btnEmpezar').onclick=function(){
+  if(cfg.modo==='voz'&&!SR){pintarInicio();return;}
+  try{if(cfg.full&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){});}catch(e){}
+  ronda();
+};
+$('btnSalir').onclick=salirPractica;
+$('btnCorrBien').onclick=function(){corregir(true);};
+$('btnCorrMal').onclick=function(){corregir(false);};
+$('mBien').onclick=function(){if(S.manualCb)S.manualCb('bien');};
+$('mMal').onclick=function(){if(S.manualCb)S.manualCb('mal');};
+$('mNada').onclick=function(){if(S.manualCb)S.manualCb('nada');};
+
+/* ---------- resultados ---------- */
+function filtrar(){
+  var p=$('selPeriodo').value;
+  var l=sesiones.filter(function(s){return s.intentos&&s.intentos.length;});
+  if(p==='ultima')return l.slice(-1);
+  if(p==='7'){var lim=Date.now()-7*86400000;return l.filter(function(s){return s.id>=lim;});}
+  return l;
+}
+function fechaCorta(s){var d=new Date(s.fecha);return d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});}
+function abrirResultados(){vista('vResultados');pintarResultados();}
+function pintarResultados(){
+  var ses=filtrar();
+  var todos=[];ses.forEach(function(s){s.intentos.forEach(function(a){todos.push(a);});});
+  var st=stats(todos),t=st.tot;
+  $('kpisRes').innerHTML=
+    '<div class="kpi"><b>'+ses.length+'</b><span>rondas</span></div>'+
+    '<div class="kpi"><b>'+t.n+'</b><span>sílabas</span></div>'+
+    '<div class="kpi"><b>'+pct(t.ok,t.n)+'%</b><span>válidas</span></div>'+
+    '<div class="kpi"><b>'+mediaTxt(t.msSum,t.msN)+'</b><span>tiempo medio</span></div>';
+  // gráfico: % válidas por ronda (máx. 14)
+  var g=$('grafico');
+  if(!ses.length){g.innerHTML='<p class="leyenda">Todavía no hay rondas.</p>';}
+  else{
+    var ult=ses.slice(-14),h='<div class="barras">';
+    ult.forEach(function(s){
+      var x=stats(s.intentos).tot,p=pct(x.ok,x.n);
+      var d=new Date(s.fecha);
+      h+='<div class="bcol" title="'+fechaCorta(s)+' · '+p+'% válidas · límite '+seg(s.limiteMs)+' s"><span class="v">'+p+'</span><div class="b" style="height:'+Math.max(p,1)+'%"></div><small>'+('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'</small></div>';
+    });
+    g.innerHTML=h+'</div>';
+  }
+  // tabla por sílaba
+  var f=fichaActual(),orden=f.silabas.filter(function(s){return st.por[s];});
+  Object.keys(st.por).forEach(function(s){if(orden.indexOf(s)<0)orden.push(s);});
+  var peor=null,peorP=101;
+  orden.forEach(function(s){var p=st.por[s];if(p.n>=3){var v=pct(p.ok,p.n);if(v<peorP){peorP=v;peor=s;}}});
+  var tb='<table><tr><th>Sílaba</th><th>Veces</th><th>Válidas</th><th>Tiempo</th><th>Confunde</th></tr>';
+  orden.forEach(function(s){
+    var p=st.por[s];
+    var conf=Object.keys(p.conf).sort(function(a,b){return p.conf[b]-p.conf[a];}).map(function(v){return v+' ×'+p.conf[v];}).join(', ')||'–';
+    tb+='<tr'+(s===peor&&peorP<100?' class="dificil"':'')+'><td class="sil">'+s.toUpperCase()+'</td><td>'+p.n+'</td><td>'+pct(p.ok,p.n)+'%</td><td>'+mediaTxt(p.msSum,p.msN)+'</td><td>'+conf+'</td></tr>';
+  });
+  $('tablaSil').innerHTML=orden.length?tb+'</table>':'<p class="leyenda">Sin datos en este periodo.</p>';
+  // rondas
+  var lr='';
+  ses.slice().reverse().forEach(function(s){
+    var x=stats(s.intentos).tot;
+    lr+='<div class="fila"><span>'+fechaCorta(s)+'<br><small>límite '+seg(s.limiteMs)+' s · '+(s.modo==='voz'?'voz':'manual')+'</small></span><span>'+x.ok+'/'+x.n+' válidas<br>'+x.lenta+' lentas · '+mediaTxt(x.msSum,x.msN)+'</span></div>';
+  });
+  $('listaRondas').innerHTML=lr||'<p class="leyenda">Sin rondas en este periodo.</p>';
+}
+$('btnResultados').onclick=abrirResultados;
+$('btnVolver').onclick=function(){vista('vInicio');};
+$('selPeriodo').onchange=pintarResultados;
+$('btnDescargar').onclick=function(){
+  var blob=new Blob([JSON.stringify({version:VERSION,sesiones:sesiones},null,1)],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='lectura_silabas_datos.json';
+  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+};
+var borrarArmado=false;
+$('btnBorrar').onclick=function(){
+  var b=this;
+  if(!borrarArmado){borrarArmado=true;b.textContent='Toca otra vez para borrar todo';setTimeout(function(){borrarArmado=false;b.textContent='Borrar todo';},4000);return;}
+  borrarArmado=false;sesiones=[];guardar(K_SES,sesiones);b.textContent='Borrar todo';pintarResultados();
+};
+
+/* para pruebas */
+window.__ls={vocalDe:vocalDe,clasificar:clasificar};
+pintarInicio();
+})();
+</script>
+</body>
+</html>
